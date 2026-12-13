@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +47,11 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function userWithRole(string $slug): User
 {
-    // ..
+    test()->seed(RoleAndPermissionSeeder::class);
+
+    return User::factory()->create([
+        'role_id' => Role::query()->where('slug', $slug)->value('id'),
+    ]);
 }
