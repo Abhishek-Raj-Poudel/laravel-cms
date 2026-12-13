@@ -3,61 +3,95 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useCan } from '@/hooks/use-can';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
-
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
-];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const can = useCan();
+
+    const navItems: NavItem[] = [];
+
+    if (can('settings.manage')) {
+        navItems.push(
+            { title: 'General', href: '/settings/general', icon: null },
+            { title: 'Media', href: '/settings/media', icon: null },
+        );
+    }
+
+    if (can('users.manage')) {
+        navItems.push({
+            title: 'Users',
+            href: '/settings/users',
+            icon: null,
+        });
+    }
+
+    if (can('roles.manage')) {
+        navItems.push({
+            title: 'Roles',
+            href: '/settings/roles',
+            icon: null,
+        });
+    }
+
+    const accountItems: NavItem[] = [
+        { title: 'Profile', href: '/settings/profile', icon: null },
+        { title: 'Security', href: '/settings/security', icon: null },
+        { title: 'Appearance', href: '/settings/appearance', icon: null },
+    ];
 
     return (
         <div className="px-4 py-6">
             <Heading
                 title="Settings"
-                description="Manage your profile and account settings"
+                description="Manage the CMS and your account preferences"
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
-                    >
-                        {sidebarNavItems.map((item, index) => (
+                <aside className="w-full max-w-xl lg:w-56">
+                    <nav className="flex flex-col space-y-1">
+                        {navItems.map((item) => (
                             <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
+                                key={item.title}
                                 variant="ghost"
+                                size="sm"
                                 asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
+                                className={cn(
+                                    'w-full justify-start',
+                                    isCurrentOrParentUrl(item.href) &&
+                                        'bg-muted font-medium',
+                                )}
                             >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
+                                <Link href={toUrl(item.href)} prefetch>
+                                    {item.title}
+                                </Link>
+                            </Button>
+                        ))}
+
+                        {navItems.length > 0 && (
+                            <Separator className="my-2" />
+                        )}
+
+                        <p className="px-3 pt-1 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            Account
+                        </p>
+
+                        {accountItems.map((item) => (
+                            <Button
+                                key={item.title}
+                                variant="ghost"
+                                size="sm"
+                                asChild
+                                className={cn(
+                                    'w-full justify-start',
+                                    isCurrentOrParentUrl(item.href) &&
+                                        'bg-muted font-medium',
+                                )}
+                            >
+                                <Link href={toUrl(item.href)} prefetch>
                                     {item.title}
                                 </Link>
                             </Button>
@@ -68,9 +102,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <Separator className="my-6 lg:hidden" />
 
                 <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
+                    <section className="max-w-xl space-y-6">{children}</section>
                 </div>
             </div>
         </div>
