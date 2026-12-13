@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaTag;
 use App\Services\SlugService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class MediaTagController extends Controller
 {
     public function store(Request $request, SlugService $slugs): RedirectResponse
     {
-        $this->authorize('create', MediaTag::class);
+        Gate::authorize('create', MediaTag::class);
 
         $data = $request->validate(['name' => ['required', 'string', 'max:100', 'unique:media_tags,name']]);
 
@@ -30,7 +31,7 @@ class MediaTagController extends Controller
 
     public function update(Request $request, MediaTag $tag, SlugService $slugs): RedirectResponse
     {
-        $this->authorize('update', $tag);
+        Gate::authorize('update', $tag);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('media_tags', 'name')->ignore($tag->id)],
@@ -48,12 +49,12 @@ class MediaTagController extends Controller
 
     public function destroy(MediaTag $tag): RedirectResponse
     {
-        $this->authorize('delete', $tag);
+        Gate::authorize('delete', $tag);
 
         $tag->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Tag deleted.']);
 
-        return back();
+        return to_route('media.index');
     }
 }

@@ -53,6 +53,7 @@ type Props = {
         uploadMedia: boolean;
         manageUsers: boolean;
         manageSettings: boolean;
+        viewActivity: boolean;
     };
 };
 
@@ -245,34 +246,40 @@ export default function Dashboard({
                     </section>
 
                     <section>
-                        <h2 className="mb-3 text-sm font-semibold">
-                            Recent activity
-                        </h2>
-                        {recentActivity.length === 0 ? (
-                            <p className="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
-                                Activity will appear here as your team works.
-                            </p>
-                        ) : (
-                            <ol className="divide-y rounded-lg border">
-                                {recentActivity.map((activity) => (
-                                    <li
-                                        key={activity.id}
-                                        className="px-4 py-3"
-                                    >
-                                        <p className="text-sm">
-                                            {activity.description ??
-                                                activity.event}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-muted-foreground">
-                                            {activity.user ?? 'System'} ·{' '}
-                                            {activity.created_at_human ??
-                                                formatDateTime(
-                                                    activity.created_at,
-                                                )}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ol>
+                        {can.viewActivity && (
+                            <>
+                                <h2 className="mb-3 text-sm font-semibold">
+                                    Recent activity
+                                </h2>
+                                {recentActivity.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
+                                        Activity will appear here as your team
+                                        works.
+                                    </p>
+                                ) : (
+                                    <ol className="divide-y rounded-lg border">
+                                        {recentActivity.map((activity) => (
+                                            <li
+                                                key={activity.id}
+                                                className="px-4 py-3"
+                                            >
+                                                <p className="text-sm">
+                                                    {activity.description ??
+                                                        activity.event}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                    {activity.user ?? 'System'}{' '}
+                                                    ·{' '}
+                                                    {activity.created_at_human ??
+                                                        formatDateTime(
+                                                            activity.created_at,
+                                                        )}
+                                                </p>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                            </>
                         )}
 
                         <div className="mt-6 grid gap-2 rounded-lg border px-4 py-3 text-sm">

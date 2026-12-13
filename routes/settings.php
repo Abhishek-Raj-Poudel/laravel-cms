@@ -21,7 +21,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/users', [UserController::class, 'index'])->name('settings.users.index');
     Route::post('settings/users', [UserController::class, 'store'])->name('settings.users.store');
     Route::patch('settings/users/{user}', [UserController::class, 'update'])->name('settings.users.update');
-    Route::delete('settings/users/{user}', [UserController::class, 'destroy'])->name('settings.users.destroy');
 
     Route::get('settings/roles', [RoleController::class, 'index'])->name('settings.roles.index');
     Route::post('settings/roles', [RoleController::class, 'store'])->name('settings.roles.store');

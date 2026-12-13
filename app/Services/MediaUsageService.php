@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Media;
 use App\Models\MediaUsage;
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,30 @@ class MediaUsageService
         }
 
         $this->replaceUsages($owner, $usages);
+    }
+
+    /**
+     * Track media referenced from CMS settings (branding images). Settings are
+     * stored as key/value rows, so each row owns its own usage records.
+     */
+    public function syncSettings(): void
+    {
+        $fields = [
+            'logo_media_id' => 'logo',
+            'favicon_media_id' => 'favicon',
+        ];
+
+        Setting::query()
+            ->whereIn('key', array_keys($fields))
+            ->get()
+            ->each(function (Setting $setting) use ($fields) {
+                $mediaId = (int) $setting->value;
+
+                $this->replaceUsages(
+                    $setting,
+                    $mediaId > 0 ? [[$mediaId, $fields[$setting->key]]] : [],
+                );
+            });
     }
 
     /**
@@ -81,19 +106,26 @@ class MediaUsageService
         }
 
         if (preg_match_all('/<img\b[^>]*\bsrc=["\']([^"\']+)["\']/i', $html, $matches)) {
-            $paths = [];
+            $uuids = [];
 
             foreach ($matches[1] as $src) {
                 $path = parse_url(html_entity_decode($src), PHP_URL_PATH) ?: '';
                 $path = ltrim($path, '/');
 
-                if (str_starts_with($path, 'storage/')) {
-                    $paths[] = substr($path, strlen('storage/'));
+                if (! str_starts_with($path, 'storage/')) {
+                    continue;
+                }
+
+                $path = substr($path, strlen('storage/'));
+
+                // Any derived variant lives under the same media UUID.
+                if (preg_match('#^media/([0-9a-f-]{36})/#i', $path, $match)) {
+                    $uuids[] = $match[1];
                 }
             }
 
-            if ($paths !== []) {
-                $ids = array_merge($ids, Media::query()->whereIn('path', $paths)->pluck('id')->all());
+            if ($uuids !== []) {
+                $ids = array_merge($ids, Media::query()->whereIn('uuid', $uuids)->pluck('id')->all());
             }
         }
 

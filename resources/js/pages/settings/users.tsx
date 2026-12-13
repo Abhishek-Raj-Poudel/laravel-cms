@@ -1,7 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Pencil, Plus, Search, Users } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
@@ -434,28 +433,6 @@ export default function UsersSettings({
                                                     >
                                                         <Pencil className="size-4" />
                                                     </Button>
-                                                    <ConfirmDialog
-                                                        trigger={
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="size-8"
-                                                                title="Delete user"
-                                                            >
-                                                                <Trash2 className="size-4" />
-                                                            </Button>
-                                                        }
-                                                        title={`Delete ${user.name}?`}
-                                                        description="The account is removed permanently. Their content stays."
-                                                        onConfirm={() =>
-                                                            router.delete(
-                                                                `/settings/users/${user.id}`,
-                                                                {
-                                                                    preserveScroll: true,
-                                                                },
-                                                            )
-                                                        }
-                                                    />
                                                 </div>
                                             </TableCell>
                                         )}

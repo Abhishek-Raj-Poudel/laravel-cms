@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Media;
 use App\Models\MediaFolder;
 use Illuminate\Support\Collection;
 
@@ -42,18 +41,6 @@ class MediaFolderService
         return $result;
     }
 
-    /**
-     * @return Collection<int, array{id: int, name: string, depth: int}>
-     */
-    public function options(): Collection
-    {
-        return $this->tree()->map(fn (array $folder) => [
-            'id' => $folder['id'],
-            'name' => $folder['name'],
-            'depth' => $folder['depth'],
-        ]);
-    }
-
     public function isDescendant(int $folderId, int $candidateParentId): bool
     {
         $cursor = MediaFolder::query()->find($candidateParentId);
@@ -69,16 +56,5 @@ class MediaFolderService
         }
 
         return false;
-    }
-
-    public function assertDeletable(MediaFolder $folder): void
-    {
-        if ($folder->media()->exists()) {
-            abort(422, 'Move the assets out of this folder before deleting it.');
-        }
-
-        if ($folder->children()->exists()) {
-            abort(422, 'Delete or move the child folders first.');
-        }
     }
 }

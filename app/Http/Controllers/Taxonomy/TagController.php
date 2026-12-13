@@ -66,7 +66,7 @@ class TagController extends Controller
 
     public function destroy(Tag $tag): RedirectResponse
     {
-        $this->authorize('delete', $tag);
+        Gate::authorize('delete', $tag);
 
         $tag->delete();
 

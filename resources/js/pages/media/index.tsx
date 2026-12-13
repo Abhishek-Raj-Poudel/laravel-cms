@@ -7,12 +7,14 @@ import {
     Images,
     List,
     Pencil,
+    Plus,
     Search,
     Trash2,
     Upload,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { MediaCollectionDialog } from '@/components/media/media-collection-dialog';
 import { MediaDetailDialog } from '@/components/media/media-detail-dialog';
 import { MediaFolderDialog } from '@/components/media/media-folder-dialog';
 import { MediaThumb } from '@/components/media-thumb';
@@ -110,6 +112,9 @@ export default function MediaIndex({
     const [folderDialogOpen, setFolderDialogOpen] = useState(false);
     const [editingFolder, setEditingFolder] =
         useState<MediaFolderNode | null>(null);
+    const [collectionDialogOpen, setCollectionDialogOpen] = useState(false);
+    const [editingCollection, setEditingCollection] =
+        useState<MediaCollectionRef | null>(null);
     const [moveOpen, setMoveOpen] = useState(false);
     const [moveFolder, setMoveFolder] = useState('');
     const page = usePage();
@@ -465,6 +470,110 @@ export default function MediaIndex({
                                 </div>
                             </div>
                         )}
+
+                        <div className="space-y-1 border-t pt-3">
+                            <div className="flex items-center justify-between pr-1 pl-2.5">
+                                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                    Collections
+                                </p>
+                                {can.organize && (
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="size-6"
+                                        title="New collection"
+                                        onClick={() => {
+                                            setEditingCollection(null);
+                                            setCollectionDialogOpen(true);
+                                        }}
+                                    >
+                                        <Plus className="size-3.5" />
+                                    </Button>
+                                )}
+                            </div>
+                            {collections.length === 0 ? (
+                                <p className="px-2.5 text-xs text-muted-foreground">
+                                    No collections yet.
+                                </p>
+                            ) : (
+                                collections.map((collection) => (
+                                    <div
+                                        key={collection.id}
+                                        className={cn(
+                                            'group flex items-center rounded-md pr-1 transition-colors hover:bg-muted',
+                                            filters.collection ===
+                                                String(collection.id) &&
+                                                'bg-muted font-medium',
+                                        )}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                apply({
+                                                    collection:
+                                                        filters.collection ===
+                                                        String(collection.id)
+                                                            ? ''
+                                                            : String(
+                                                                  collection.id,
+                                                              ),
+                                                })
+                                            }
+                                            className="flex min-w-0 flex-1 items-center justify-between px-2.5 py-1.5 text-sm"
+                                        >
+                                            <span className="truncate">
+                                                {collection.name}
+                                            </span>
+                                            <span className="ml-2 text-xs text-muted-foreground">
+                                                {collection.media_count ?? 0}
+                                            </span>
+                                        </button>
+                                        {can.organize && (
+                                            <span className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="size-6"
+                                                    title="Edit collection"
+                                                    onClick={() => {
+                                                        setEditingCollection(
+                                                            collection,
+                                                        );
+                                                        setCollectionDialogOpen(
+                                                            true,
+                                                        );
+                                                    }}
+                                                >
+                                                    <Pencil className="size-3" />
+                                                </Button>
+                                                <ConfirmDialog
+                                                    trigger={
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="size-6"
+                                                            title="Delete collection"
+                                                        >
+                                                            <Trash2 className="size-3" />
+                                                        </Button>
+                                                    }
+                                                    title={`Delete “${collection.name}”?`}
+                                                    description="Assets stay in the library; only the collection grouping is removed."
+                                                    onConfirm={() =>
+                                                        router.delete(
+                                                            `/media/collections/${collection.id}`,
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                />
+                                            </span>
+                                        )}
+                                    </div>
+                                ))
+                            )}
+                        </div>
                     </aside>
 
                     <div className="min-w-0 space-y-4">
@@ -481,7 +590,27 @@ export default function MediaIndex({
                                 />
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Input
+                                    type="date"
+                                    value={filters.from}
+                                    onChange={(event) =>
+                                        apply({ from: event.target.value })
+                                    }
+                                    aria-label="Uploaded from"
+                                    title="Uploaded from"
+                                    className="w-36"
+                                />
+                                <Input
+                                    type="date"
+                                    value={filters.to}
+                                    onChange={(event) =>
+                                        apply({ to: event.target.value })
+                                    }
+                                    aria-label="Uploaded to"
+                                    title="Uploaded to"
+                                    className="w-36"
+                                />
                                 <Select
                                     value={filters.type || 'all'}
                                     onValueChange={(value) =>
@@ -843,6 +972,12 @@ export default function MediaIndex({
                         ? Number(filters.folder)
                         : null
                 }
+            />
+
+            <MediaCollectionDialog
+                open={collectionDialogOpen}
+                onOpenChange={setCollectionDialogOpen}
+                collection={editingCollection}
             />
 
             <Dialog open={moveOpen} onOpenChange={setMoveOpen}>

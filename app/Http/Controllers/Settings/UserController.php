@@ -96,30 +96,4 @@ class UserController extends Controller
 
         return back();
     }
-
-    public function destroy(Request $request, User $user, ActivityLogger $activity): RedirectResponse
-    {
-        Gate::authorize('delete', $user);
-
-        if ($request->user()->is($user)) {
-            return back()->withErrors(['user' => 'You cannot delete your own account here.']);
-        }
-
-        if ($user->role?->slug === 'administrator') {
-            $administratorRoleId = Role::query()->where('slug', 'administrator')->value('id');
-            $activeAdmins = User::query()->where('role_id', $administratorRoleId)->where('is_active', true)->count();
-
-            if ($activeAdmins <= 1) {
-                return back()->withErrors(['user' => 'At least one active administrator must remain.']);
-            }
-        }
-
-        $name = $user->name;
-        $user->delete();
-        $activity->log('user.deleted', null, "Deleted user {$name}");
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'User deleted.']);
-
-        return back();
-    }
 }

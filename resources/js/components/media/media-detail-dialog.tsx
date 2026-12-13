@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useMemo } from 'react';
-import { AlertTriangle, Download, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, Copy, Download, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { MediaThumb } from '@/components/media-thumb';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,7 @@ export function MediaDetailDialog({
     canUpdate,
     canDelete,
 }: Props) {
+    const [copied, setCopied] = useState(false);
     const form = useForm({
         display_name: '',
         title: '',
@@ -81,11 +82,27 @@ export function MediaDetailDialog({
 
         form.setData(initial);
         form.clearErrors();
+        setCopied(false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, initial]);
 
     if (!media) {
         return null;
+    }
+
+    function copyUrl() {
+        if (!media) {
+            return;
+        }
+
+        const absoluteUrl = media.url.startsWith('http')
+            ? media.url
+            : `${window.location.origin}${media.url}`;
+
+        navigator.clipboard?.writeText(absoluteUrl).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1800);
+        });
     }
 
     function submit() {
@@ -151,12 +168,17 @@ export function MediaDetailDialog({
                             )}
                         </div>
 
-                        <div className="space-y-1 text-xs text-muted-foreground">
+                        <div className="space-y-1.5 text-xs text-muted-foreground">
                             <p>
                                 Uploaded{' '}
                                 {formatDateTime(media.created_at)}
                             </p>
-                            <p className="truncate">{media.original_name}</p>
+                            <p className="truncate" title={media.original_name}>
+                                {media.original_name}
+                            </p>
+                            <p className="truncate font-mono text-[11px]" title={media.path}>
+                                {media.path}
+                            </p>
                             <p>
                                 {media.usages_count} usage
                                 {media.usages_count === 1 ? '' : 's'}
@@ -164,6 +186,19 @@ export function MediaDetailDialog({
                         </div>
 
                         <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={copyUrl}
+                            >
+                                {copied ? (
+                                    <Check className="size-4" />
+                                ) : (
+                                    <Copy className="size-4" />
+                                )}
+                                {copied ? 'Copied' : 'Copy URL'}
+                            </Button>
                             <Button
                                 variant="outline"
                                 size="sm"

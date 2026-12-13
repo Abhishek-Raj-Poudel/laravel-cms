@@ -37,7 +37,6 @@ class ImageVariantService
         $sourceHeight = $image->height();
 
         $variants = config('cms.media.variants', []);
-        $created = [];
 
         foreach ($variants as $name => $settings) {
             $targetWidth = min((int) $settings['width'], $sourceWidth);
@@ -65,8 +64,6 @@ class ImageVariantService
                     'size' => $encoded->size(),
                 ],
             );
-
-            $created[] = $name;
         }
 
         $media->forceFill([

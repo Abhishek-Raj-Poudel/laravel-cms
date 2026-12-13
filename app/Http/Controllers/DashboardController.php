@@ -47,19 +47,21 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        $recentActivity = Activity::query()
-            ->with('user:id,name')
-            ->latest()
-            ->limit(8)
-            ->get()
-            ->map(fn (Activity $activity) => [
-                'id' => $activity->id,
-                'event' => $activity->event,
-                'description' => $activity->description,
-                'user' => $activity->user?->name,
-                'created_at' => $activity->created_at?->toIso8601String(),
-                'created_at_human' => $activity->created_at?->diffForHumans(),
-            ]);
+        $recentActivity = Gate::allows('activity.view')
+            ? Activity::query()
+                ->with('user:id,name')
+                ->latest()
+                ->limit(8)
+                ->get()
+                ->map(fn (Activity $activity) => [
+                    'id' => $activity->id,
+                    'event' => $activity->event,
+                    'description' => $activity->description,
+                    'user' => $activity->user?->name,
+                    'created_at' => $activity->created_at?->toIso8601String(),
+                    'created_at_human' => $activity->created_at?->diffForHumans(),
+                ])
+            : collect();
 
         $scheduledPosts = Post::query()
             ->with(['author:id,name', 'category:id,name'])
@@ -81,7 +83,7 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'stats' => compact('pages', 'posts', 'media'),
-            'recentMedia' => MediaResource::collection($recentMedia),
+            'recentMedia' => MediaResource::collection($recentMedia)->resolve(),
             'recentActivity' => $recentActivity,
             'scheduledPosts' => $scheduledPosts,
             'can' => [
@@ -90,6 +92,7 @@ class DashboardController extends Controller
                 'uploadMedia' => Gate::allows('create', Media::class),
                 'manageUsers' => $canManageUsers,
                 'manageSettings' => Gate::allows('settings.manage'),
+                'viewActivity' => Gate::allows('activity.view'),
             ],
         ]);
     }

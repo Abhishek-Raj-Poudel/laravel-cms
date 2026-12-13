@@ -20,9 +20,4 @@ class UserPolicy
     {
         return $user->hasPermission('users.manage');
     }
-
-    public function delete(User $user, User $target): bool
-    {
-        return $user->hasPermission('users.manage') && $user->id !== $target->id;
-    }
 }

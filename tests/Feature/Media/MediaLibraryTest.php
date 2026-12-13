@@ -98,6 +98,60 @@ it('deletes unused media and its files', function () {
     Storage::disk('public')->assertMissing($media->path);
 });
 
+it('manages media folders, tags and collections', function () {
+    $user = userWithRole('editor');
+
+    $this->actingAs($user)
+        ->post(route('media.folders.store'), ['name' => 'Marketing'])
+        ->assertRedirect();
+
+    $folder = \App\Models\MediaFolder::query()->firstOrFail();
+
+    $this->actingAs($user)
+        ->post(route('media.tags.store'), ['name' => 'Hero'])
+        ->assertRedirect();
+
+    $tag = \App\Models\MediaTag::query()->firstOrFail();
+
+    $this->actingAs($user)
+        ->post(route('media.collections.store'), ['name' => 'Campaign'])
+        ->assertRedirect();
+
+    $collection = \App\Models\MediaCollection::query()->firstOrFail();
+
+    $this->actingAs($user)
+        ->patch(route('media.folders.update', $folder), ['name' => 'Marketing 2026'])
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->patch(route('media.tags.update', $tag), ['name' => 'Hero image'])
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->patch(route('media.collections.update', $collection), ['name' => 'Campaign 2026'])
+        ->assertRedirect();
+
+    expect($folder->fresh()->name)->toBe('Marketing 2026')
+        ->and($tag->fresh()->name)->toBe('Hero image')
+        ->and($collection->fresh()->name)->toBe('Campaign 2026');
+
+    $this->actingAs($user)
+        ->delete(route('media.folders.destroy', $folder))
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->delete(route('media.tags.destroy', $tag))
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->delete(route('media.collections.destroy', $collection))
+        ->assertRedirect();
+
+    expect(\App\Models\MediaFolder::query()->count())->toBe(0)
+        ->and(\App\Models\MediaTag::query()->count())->toBe(0)
+        ->and(\App\Models\MediaCollection::query()->count())->toBe(0);
+});
+
 it('returns a paginated JSON payload for the media picker', function () {
     $user = userWithRole('editor');
     Media::factory()->count(3)->create();
@@ -106,11 +160,33 @@ it('returns a paginated JSON payload for the media picker', function () {
         ->getJson(route('media.browse'))
         ->assertOk()
         ->assertJsonStructure([
-            'data' => [['id', 'display_name', 'thumb_url', 'url']],
+            'data' => [['id', 'display_name', 'path', 'thumb_url', 'url']],
             'meta' => ['current_page', 'last_page', 'per_page', 'total'],
             'links',
             'folders',
             'limits' => ['max_upload_mb', 'allowed_extensions'],
         ])
         ->assertJsonPath('meta.total', 3);
+});
+
+it('filters media by upload date range', function () {
+    $user = userWithRole('editor');
+
+    $older = Media::factory()->create([
+        'display_name' => 'Old Asset',
+        'created_at' => now()->subDays(10),
+    ]);
+    $recent = Media::factory()->create([
+        'display_name' => 'Recent Asset',
+        'created_at' => now()->subDays(2),
+    ]);
+
+    $this->actingAs($user)
+        ->getJson(route('media.browse', [
+            'from' => now()->subDays(5)->toDateString(),
+            'to' => now()->toDateString(),
+        ]))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.id', $recent->id);
 });

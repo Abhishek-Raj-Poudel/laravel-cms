@@ -7,6 +7,7 @@ use App\Http\Requests\MediaFolderRequest;
 use App\Models\MediaFolder;
 use App\Services\MediaFolderService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class MediaFolderController extends Controller
@@ -46,7 +47,7 @@ class MediaFolderController extends Controller
 
     public function destroy(MediaFolder $folder): RedirectResponse
     {
-        $this->authorize('delete', $folder);
+        Gate::authorize('delete', $folder);
 
         if ($folder->media()->exists()) {
             return back()->withErrors(['folder' => 'Move the assets out of this folder before deleting it.']);

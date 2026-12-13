@@ -68,7 +68,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
-        $this->authorize('delete', $category);
+        Gate::authorize('delete', $category);
 
         $category->delete();
 

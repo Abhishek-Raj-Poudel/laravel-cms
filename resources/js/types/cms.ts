@@ -53,6 +53,7 @@ export type MediaItem = {
     width: number | null;
     height: number | null;
     folder_id: number | null;
+    path: string;
     url: string;
     thumb_url: string | null;
     preview_url: string | null;

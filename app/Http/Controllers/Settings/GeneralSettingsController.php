@@ -7,6 +7,7 @@ use App\Http\Requests\GeneralSettingsRequest;
 use App\Http\Requests\MediaSettingsRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use App\Services\MediaUsageService;
 use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,9 +38,10 @@ class GeneralSettingsController extends Controller
         ]);
     }
 
-    public function update(GeneralSettingsRequest $request, SettingsService $settings): RedirectResponse
+    public function update(GeneralSettingsRequest $request, SettingsService $settings, MediaUsageService $usage): RedirectResponse
     {
         $settings->update($request->validated(), 'general');
+        $usage->syncSettings();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Settings saved.']);
 

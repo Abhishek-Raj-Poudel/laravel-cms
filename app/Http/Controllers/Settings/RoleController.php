@@ -71,6 +71,10 @@ class RoleController extends Controller
 
     public function update(RoleRequest $request, Role $role, ActivityLogger $activity): RedirectResponse
     {
+        if ($role->is_system) {
+            return back()->withErrors(['role' => 'System roles cannot be edited.']);
+        }
+
         $data = $request->validated();
 
         $role->update([
@@ -88,7 +92,11 @@ class RoleController extends Controller
 
     public function destroy(Role $role): RedirectResponse
     {
-        $this->authorize('delete', $role);
+        Gate::authorize('delete', $role);
+
+        if ($role->is_system) {
+            return back()->withErrors(['role' => 'System roles cannot be deleted.']);
+        }
 
         if ($role->users()->exists()) {
             return back()->withErrors(['role' => 'Reassign the users with this role before deleting it.']);

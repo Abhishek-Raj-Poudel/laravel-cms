@@ -29,6 +29,7 @@ class MediaResource extends JsonResource
             'width' => $this->width,
             'height' => $this->height,
             'folder_id' => $this->folder_id,
+            'path' => $this->path,
             'url' => $this->url(),
             'thumb_url' => $this->thumbUrl(),
             'preview_url' => $this->previewUrl(),
